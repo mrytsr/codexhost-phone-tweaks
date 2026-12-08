@@ -5,7 +5,7 @@
     "en": "Mobile Back Key",
     "zh-CN": "手机返回键优化"
   },
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": {
     "en": "Redefine the Android/PWA hardware back key on phones: when overlays (settings, sidebar drawer, terminal panel…) are open, back closes them layer by layer; in the conversation view, back asks for confirmation before leaving.",
     "zh-CN": "重新定义手机端（Android/PWA）的系统返回键：菜单/右侧栏（终端、文件、浏览器、开始、导入会话）打开时返回等效其收起钮；侧边栏抽屉打开时返回收起抽屉；对话窗时返回先弹出离开确认，避免误触退出。"
@@ -21,5 +21,6 @@
   "web": {
     "apiVersion": 1,
     "entry": "web/index.mjs"
-  }
+  },
+  "author": "mrytsr"
 }
