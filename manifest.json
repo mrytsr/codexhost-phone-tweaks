@@ -5,7 +5,7 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": {
     "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls (no new-session button, settings shows a gear icon only). Each feature has its own switch.",
     "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认，避免误触退出；② 精简手机抽屉 logo 行——去掉新会话钮、设置只留齿轮 icon。两个功能各自有独立开关。"

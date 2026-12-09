@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.6.0";
+const EXT_VERSION = "1.6.1";
 
 const TEXT = {
   zh: {
@@ -717,19 +717,32 @@ export function activate(api) {
     const container = state.container;
 
     const newSessionRow = drawer.querySelector('[class*="newSessionRow"]');
-    const chevron = newSessionRow?.querySelector('button[class*="panelToggleBtn"]');
+    const chevron =
+      newSessionRow?.querySelector('button[class*="panelToggleBtn"]') ?? null;
     const settingsArea = drawer.querySelector('[class*="settingsArea"]');
-    const settings = settingsArea?.querySelector("button");
-    // If React re-created any source control, the adopted copy inside the
-    // container is stale garbage — drop everything and start over.
+    // Match the settings trigger by class, never "first button": the same
+    // settingsArea also holds the ConnectionIndicator spinner, which races
+    // the trigger's render and would occasionally get adopted instead.
+    const settings =
+      settingsArea?.querySelector('button[class*="trigger"]') ?? null;
+    // Reset only when a *recognized* source control is missing from the
+    // container. When React's render is mid-flight (a control momentarily
+    // absent), keep the current arrangement instead of flushing it — the
+    // next mutation pass picks the freshly rendered node up.
+    let stale = false;
     for (const src of [chevron, settings]) {
       if (src && !state.container.contains(src)) {
-        state.adopted.clear();
-        state.container.replaceChildren();
+        stale = true;
         break;
       }
     }
-    for (const node of [chevron, settings]) adoptLogoNode(state.container, node);
+    if (stale) {
+      state.adopted.clear();
+      state.container.replaceChildren();
+      for (const node of [chevron, settings]) {
+        if (node) adoptLogoNode(state.container, node);
+      }
+    }
     row.insertBefore(state.container, toggle);
   }
 
