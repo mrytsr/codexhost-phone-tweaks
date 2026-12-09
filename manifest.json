@@ -5,10 +5,10 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": {
-    "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls (no new-session button, settings shows a gear icon only). Each feature has its own switch.",
-    "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认，避免误触退出；② 精简手机抽屉 logo 行——去掉新会话钮、设置只留齿轮 icon。两个功能各自有独立开关。"
+    "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls; (3) compact sidebar rows (~30% more rows visible). Each feature has its own switch.",
+    "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认；② 精简手机抽屉 logo 行；③ 侧边栏紧凑列表——行高、字号、行距整体压缩，同屏多显示约 30% 行数。各功能有独立开关。"
   },
   "details": {
     "en": "# Mobile Back Key\n\nRe-claims the system back gesture / hardware back key inside the CodexHost Web (PWA) on phones:\n\n- **Layered close**: while any overlay is in front of the conversation (settings sheet, phone sidebar drawer and its sub-views, menus, lightbox, right sidebar with terminal / files / browser…), each back press closes exactly one layer until the conversation window is back.\n- **Leave confirmation**: when the conversation window is fully visible, a back press opens a \"leave?\" confirmation card instead of exiting immediately.\n- **Session menu on the card**: long-pressing the card's title dismisses the card and opens the current session's sidebar context menu (the drawer is reopened first if needed); haptic feedback signals when the menu cannot be opened.\n- **Second back cancels**: while the confirmation card is open, another back press dismisses it and stays.\n\nOnly engages on coarse-pointer (touch) devices — desktop browsers keep the native back behavior. Implemented purely with a `history.pushState` guard plus the app's own modal-layer Escape contract, so no app code is patched.",
@@ -42,6 +42,19 @@
       "description": {
         "en": "Phone drawer: panel expand, new session, settings and the drawer toggle ride the logo row as icon-only buttons; the New Session row and the bottom settings row are skipped.",
         "zh-CN": "手机抽屉：面板展开、新会话、设置、收起抽屉四个 icon 控件右对齐挂在 logo 行；隐藏下方的新会话行和底部设置行。"
+      }
+    },
+    {
+      "key": "compactSidebar",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Compact sidebar rows",
+        "zh-CN": "侧边栏紧凑列表"
+      },
+      "description": {
+        "en": "Phone drawer: compress row height, font size and spacing for ~30% more visible rows (sessions 33px, workspaces/headings 26px). Desktop is not affected.",
+        "zh-CN": "手机抽屉：压缩行高、字号与行距，同屏多显示约 30% 行数（会话行 33px、工作区/标题行 26px）。仅作用于手机端，桌面端不受影响。"
       }
     },
     {

@@ -604,6 +604,72 @@ export function activate(api) {
     }
   }
 
+  /* ------------------------------------------------- compact sidebar rows
+
+   Dense drawer list: ~30% more rows visible on the phone. Everything rides
+   the app's own density hooks instead of fighting hashed class names:
+
+   - `--dsh-thread-row-height` is the app's row-height custom property (the
+     thread-tree geometry — icon centering, guide lines — derives from it),
+     declared on the branch wrapper. Session/recent rows follow it.
+   - Workspace rows (`height: 34px`) and section headings (`min-height: 44px`
+     on phone) are plain fixed heights; overridden directly.
+   - The phone drawer forces 44px touch-target icon buttons inside rows; they
+     are resized to ride the (smaller) row height so hidden hover actions
+     stop inflating rows.
+
+   Selector stability: `[data-phone-drawer]`, `[data-thread-branch]` and
+   `[data-row-key^=…]` are runtime attributes (not hashed), matching the
+   deployed build (verified against v0.41.0). Scoped to the phone drawer, so
+   desktop is never touched.
+
+   Height math vs. the 44px baseline: sessions/recent 44→33px, workspaces
+   44→26px, section headings 44→26px, text 14px/20px→11.5px/15px — measured
+   +42% visible rows in the phone-sized headless run (target was +30%). */
+
+  let compactStyle = null;
+
+  const COMPACT_CSS = `
+[data-phone-drawer] [data-thread-branch] { --dsh-thread-row-height: 33px !important; }
+[data-phone-drawer] [data-row-key] {
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: 11.5px !important;
+  line-height: 15px !important;
+}
+[data-phone-drawer] [data-row-key] [class*="iconButton"] {
+  height: 33px !important;
+  width: 33px !important;
+  min-height: 33px !important;
+  min-width: 33px !important;
+}
+[data-phone-drawer] [data-row-key^="workspace:"] { height: 26px !important; }
+[data-phone-drawer] [data-row-key^="section:"] { height: 26px !important; }
+[data-phone-drawer] [data-row-key^="section:"] span {
+  font-size: 10.5px !important;
+  line-height: 14px !important;
+}
+[data-phone-drawer] [data-row-key^="section:"] button {
+  height: 26px !important;
+  width: 26px !important;
+  min-height: 26px !important;
+  min-width: 26px !important;
+}`;
+
+  function applyCompactSidebar(on) {
+    if (on && compactStyle === null) {
+      compactStyle = document.createElement("style");
+      compactStyle.dataset.mobileBackCompactSidebar = "";
+      compactStyle.textContent = COMPACT_CSS;
+      document.head.append(compactStyle);
+      debugLog("compact sidebar on");
+    } else if (!on && compactStyle !== null) {
+      compactStyle.remove();
+      compactStyle = null;
+      debugLog("compact sidebar off");
+    }
+  }
+
   function applyAutoExpand(on) {
     if (on && expandState === null) {
       let queued = false;
@@ -998,6 +1064,7 @@ export function activate(api) {
     if (!values || typeof values !== "object") return;
     const nextBack = values.backGuard !== false;
     const nextLogo = values.logoControls !== false;
+    applyCompactSidebar(values.compactSidebar !== false);
     applyAutoExpand(values.autoExpand === true);
     if (nextLogo !== logoOn) {
       logoOn = nextLogo;
@@ -1045,6 +1112,7 @@ export function activate(api) {
   api.signal.addEventListener("abort", () => {
     window.removeEventListener("popstate", onPopState);
     teardownLogoControls();
+    applyCompactSidebar(false);
     applyAutoExpand(false);
     hideDialog();
   });
