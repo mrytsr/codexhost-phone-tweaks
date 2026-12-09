@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.7.1";
+const EXT_VERSION = "1.8.1";
 
 const TEXT = {
   zh: {
@@ -569,7 +569,71 @@ export function activate(api) {
   }
 
 
+
+  /* -------------------------------------- plugins entry in a new window */
+
+  /**
+   * Tapping the drawer's plugins entry normally replaces the conversation
+   * view in place. With this feature the tap is intercepted and the plugins
+   * page opens in a new browser window/tab instead: the click opens the
+   * current URL with a `#pt-panel=plugins` deep link, and — because this
+   * extension runs in every app window — the new window auto-taps the same
+   * entry once after load and cleans the hash. On phones the new window is
+   * a browser tab; its back key returns to the conversation view (the
+   * layered-close contract handles the panel page).
+   */
+  let newWindowState = null; // { onClick }
+  let autoClicking = false;
+
+  function enterPanelFromHash() {
+    if (!location.hash.includes("pt-panel=plugins")) return;
+    const started = performance.now();
+    (function poll() {
+      const button = document.querySelector('button[data-sidebar-entry="codexhost-plugins"]');
+      if (button instanceof HTMLElement) {
+        autoClicking = true;
+        try {
+          button.click();
+        } finally {
+          autoClicking = false;
+        }
+        history.replaceState(history.state, "", location.pathname + location.search);
+        debugLog("plugins page opened in new window");
+        return;
+      }
+      if (performance.now() - started > 10000) return;
+      window.setTimeout(poll, 250);
+    })();
+  }
+
+  function applyPluginsNewWindow(on) {
+    if (on && newWindowState === null) {
+      const onClick = (event) => {
+        if (autoClicking) return;
+        const button =
+          event.target instanceof Element
+            ? event.target.closest('button[data-sidebar-entry="codexhost-plugins"]')
+            : null;
+        if (!button || !coarse.matches) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const base = location.href.split("#")[0];
+        window.open(base + "#pt-panel=plugins", "_blank");
+        debugLog("plugins opened in new window");
+      };
+      document.addEventListener("click", onClick, true);
+      newWindowState = { onClick };
+      enterPanelFromHash();
+      debugLog("plugins new-window on");
+    } else if (!on && newWindowState !== null) {
+      document.removeEventListener("click", newWindowState.onClick, true);
+      newWindowState = null;
+      debugLog("plugins new-window off");
+    }
+  }
+
   /* -------------------------------------------- auto-expand list windows */
+
 
   /**
    * The drawer windowes every group/parent to its first 5 children and
@@ -1091,6 +1155,7 @@ export function activate(api) {
     queueMicrotask(pushGuard);
   }
   applyLogoControls();
+  applyPluginsNewWindow(true);
 
   wireHeaderLongPress(api.signal);
 
