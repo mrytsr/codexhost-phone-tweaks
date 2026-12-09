@@ -1,21 +1,49 @@
 {
   "manifestVersion": 2,
-  "id": "mobile-back",
+  "id": "phone-tweaks",
   "name": {
-    "en": "Mobile Back Key",
-    "zh-CN": "手机返回键优化"
+    "en": "Phone Tweaks",
+    "zh-CN": "手机版优化"
   },
-  "version": "1.3.2",
+  "version": "1.6.0",
   "description": {
-    "en": "Redefine the Android/PWA hardware back key on phones: when overlays (settings, sidebar drawer, terminal panel…) are open, back closes them layer by layer; in the conversation view, back asks for confirmation before leaving.",
-    "zh-CN": "重新定义手机端（Android/PWA）的系统返回键：菜单/右侧栏（终端、文件、浏览器、开始、导入会话）打开时返回等效其收起钮；侧边栏抽屉打开时返回收起抽屉；对话窗时返回先弹出离开确认，避免误触退出。"
+    "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls (no new-session button, settings shows a gear icon only). Each feature has its own switch.",
+    "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认，避免误触退出；② 精简手机抽屉 logo 行——去掉新会话钮、设置只留齿轮 icon。两个功能各自有独立开关。"
   },
   "details": {
-    "en": "# Mobile Back Key\n\nRe-claims the system back gesture / hardware back key inside the CodexHost Web (PWA) on phones:\n\n- **Layered close**: while any overlay is in front of the conversation (settings sheet, phone sidebar drawer and its sub-views, menus, lightbox, right sidebar with terminal / files / browser…), each back press closes exactly one layer until the conversation window is back.\n- **Leave confirmation**: when the conversation window is fully visible, a back press opens a \"leave?\" confirmation card instead of exiting immediately.\n- **Second back cancels**: while the confirmation card is open, another back press dismisses it and stays.\n\nOnly engages on coarse-pointer (touch) devices — desktop browsers keep the native back behavior. Implemented purely with a `history.pushState` guard plus the app's own modal-layer Escape contract, so no app code is patched.",
-    "zh-CN": "# 手机返回键优化\n\n接管 CodexHost Web（PWA）在手机端的系统返回手势 / 返回键，按下时的优先级：\n\n1. **菜单弹层**：返回先关闭当前打开的菜单。\n2. **右侧栏**（终端、文件、Git、浏览器、开始……）：返回等效右上角的收起（最小化）钮，收起整个右侧栏回到对话窗。\n3. **模态层**（设置面板、图片灯箱、抽屉子页……）：返回逐层关闭。\n4. **主区域全屏页**（导入会话……）：返回等效左上角的收起（Ⅱ）钮，重新打开导航抽屉。\n5. **侧边栏抽屉**（会话导航栏）：返回收起抽屉。\n6. **以上都没有**（对话窗完整可见）：弹出「离开会话？」确认卡片；再按一次返回等同「留在此页」。\n\n仅在粗指针（触屏）设备上生效，桌面浏览器保持原生返回行为。实现完全基于 `history.pushState` 哨兵 + 应用自身的模态层 Escape 关闭契约，不修改应用代码。"
+    "en": "# Mobile Back Key\n\nRe-claims the system back gesture / hardware back key inside the CodexHost Web (PWA) on phones:\n\n- **Layered close**: while any overlay is in front of the conversation (settings sheet, phone sidebar drawer and its sub-views, menus, lightbox, right sidebar with terminal / files / browser…), each back press closes exactly one layer until the conversation window is back.\n- **Leave confirmation**: when the conversation window is fully visible, a back press opens a \"leave?\" confirmation card instead of exiting immediately.\n- **Session menu on the card**: long-pressing the card's title dismisses the card and opens the current session's sidebar context menu (the drawer is reopened first if needed); haptic feedback signals when the menu cannot be opened.\n- **Second back cancels**: while the confirmation card is open, another back press dismisses it and stays.\n\nOnly engages on coarse-pointer (touch) devices — desktop browsers keep the native back behavior. Implemented purely with a `history.pushState` guard plus the app's own modal-layer Escape contract, so no app code is patched.",
+    "zh-CN": "# 手机返回键优化\n\n接管 CodexHost Web（PWA）在手机端的系统返回手势 / 返回键，按下时的优先级：\n\n1. **菜单弹层**：返回先关闭当前打开的菜单。\n2. **右侧栏**（终端、文件、Git、浏览器、开始……）：返回等效右上角的收起（最小化）钮，收起整个右侧栏回到对话窗。\n3. **模态层**（设置面板、图片灯箱、抽屉子页……）：返回逐层关闭。\n4. **主区域全屏页**（导入会话……）：返回等效左上角的收起（Ⅱ）钮，重新打开导航抽屉。\n5. **侧边栏抽屉**（会话导航栏）：返回收起抽屉。\n6. **以上都没有**（对话窗完整可见）：弹出「离开会话？」确认卡片；再按一次返回等同「留在此页」。\n\n确认卡片标题支持长按：长按「离开会话？」会关闭卡片并打开当前会话的侧边栏菜单（抽屉未展开时先自动展开）；无法打开时以短震动提示。\n\n仅在粗指针（触屏）设备上生效，桌面浏览器保持原生返回行为。实现完全基于 `history.pushState` 哨兵 + 应用自身的模态层 Escape 关闭契约，不修改应用代码。"
   },
   "categories": [
     "interface"
+  ],
+  "settingsSchema": [
+    {
+      "key": "backGuard",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Back-key takeover",
+        "zh-CN": "接管返回键"
+      },
+      "description": {
+        "en": "Layered close + leave confirmation on the system back key (phones only). When off, back keeps its native browser behavior.",
+        "zh-CN": "开启后系统返回键被接管：逐层关闭弹层 + 离开确认卡片（仅手机）。关闭后返回键保持浏览器原生行为。"
+      }
+    },
+    {
+      "key": "logoControls",
+      "type": "boolean",
+      "default": true,
+      "label": {
+        "en": "Icon-only drawer logo-row controls",
+        "zh-CN": "抽屉 logo 行 icon 控件"
+      },
+      "description": {
+        "en": "Phone drawer: panel expand, new session, settings and the drawer toggle ride the logo row as icon-only buttons; the New Session row and the bottom settings row are skipped.",
+        "zh-CN": "手机抽屉：面板展开、新会话、设置、收起抽屉四个 icon 控件右对齐挂在 logo 行；隐藏下方的新会话行和底部设置行。"
+      }
+    }
   ],
   "icon": "assets/icon.png",
   "web": {
