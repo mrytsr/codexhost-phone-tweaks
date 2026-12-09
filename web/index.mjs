@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.6.1";
+const EXT_VERSION = "1.7.1";
 
 const TEXT = {
   zh: {
@@ -568,7 +568,66 @@ export function activate(api) {
     signal.addEventListener("abort", cancelPress);
   }
 
+
+  /* -------------------------------------------- auto-expand list windows */
+
+  /**
+   * The drawer windowes every group/parent to its first 5 children and
+   * folds the rest into an overflow button ("展开显示"). The window size is
+   * React-internal state a DOM extension cannot change, so instead every
+   * overflow button is tapped programmatically until none remain — every
+   * loaded session renders (equivalent to no limit). Scoped to the phone
+   * drawer; collapse buttons (aria-expanded="true") are never touched.
+   */
+  let expandState = null; // { observer }
+
+  const expandCooldown = new WeakMap(); // button -> last click timestamp
+
+  function expandTick() {
+    const drawer = document.querySelector("[data-phone-drawer]");
+    if (!drawer) return;
+    // The overflow button stays mounted after a tap (it widens the window by
+    // one step and relabels "Show n more") until everything is revealed, when
+    // it turns into the collapse control. So tapping is continuous, rate-
+    // limited per button; only expand taps are targeted (aria-expanded
+    // becomes "true" once it turns into the collapse control).
+    const now = performance.now();
+    let clicks = 0;
+    for (const button of drawer.querySelectorAll('button[class*="sessionOverflowButton"]')) {
+      if (clicks >= 3) break;
+      if (button.getAttribute("aria-expanded") === "true") continue; // collapse control
+      if (button.disabled) continue;
+      if (now - (expandCooldown.get(button) ?? 0) < 400) continue;
+      expandCooldown.set(button, now);
+      button.click();
+      clicks += 1;
+    }
+  }
+
+  function applyAutoExpand(on) {
+    if (on && expandState === null) {
+      let queued = false;
+      const observer = new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          expandTick();
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      expandState = { observer };
+      expandTick();
+      debugLog("auto-expand on");
+    } else if (!on && expandState !== null) {
+      expandState.observer.disconnect();
+      expandState = null;
+      debugLog("auto-expand off");
+    }
+  }
+
   /* ------------------------------------------------ logo-row icon controls */
+
 
   /**
    * Phone-drawer counterpart of core PR #1957: the global controls (panel
@@ -939,6 +998,7 @@ export function activate(api) {
     if (!values || typeof values !== "object") return;
     const nextBack = values.backGuard !== false;
     const nextLogo = values.logoControls !== false;
+    applyAutoExpand(values.autoExpand === true);
     if (nextLogo !== logoOn) {
       logoOn = nextLogo;
       if (logoOn) applyLogoControls();
@@ -985,6 +1045,7 @@ export function activate(api) {
   api.signal.addEventListener("abort", () => {
     window.removeEventListener("popstate", onPopState);
     teardownLogoControls();
+    applyAutoExpand(false);
     hideDialog();
   });
 }
