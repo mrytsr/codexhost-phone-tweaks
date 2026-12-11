@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.8.1";
+const EXT_VERSION = "1.9.0";
 
 const TEXT = {
   zh: {
@@ -570,7 +570,37 @@ export function activate(api) {
 
 
 
+
+  /* ------------------------------------------- hide context-usage pill */
+
+  /**
+   * The composer dock (bottom bar above the input) shows a circular
+   * context-pressure pill (progress ring + percent). Pure CSS removal —
+   * the ring trigger carries a percent in its aria-label and is the only
+   * dialog trigger with an SVG ring inside the dock, so the structural
+   * selector stays stable across CSS-module hash renames.
+   */
+  let contextPillStyle = null;
+
+  const CONTEXT_PILL_CSS =
+    '[data-composer-dock] button[aria-haspopup="dialog"][aria-label*="%"]:has(svg circle)' +
+    "{ display: none !important; }";
+
+  function applyHideContextPill(on) {
+    if (on && contextPillStyle === null) {
+      const style = document.createElement("style");
+      style.dataset.mobileBackContextPill = "";
+      style.textContent = CONTEXT_PILL_CSS;
+      document.head.append(style);
+      contextPillStyle = style;
+    } else if (!on && contextPillStyle !== null) {
+      contextPillStyle.remove();
+      contextPillStyle = null;
+    }
+  }
+
   /* -------------------------------------- plugins entry in a new window */
+
 
   /**
    * Tapping the drawer's plugins entry normally replaces the conversation
@@ -1156,6 +1186,7 @@ export function activate(api) {
   }
   applyLogoControls();
   applyPluginsNewWindow(true);
+  applyHideContextPill(true);
 
   wireHeaderLongPress(api.signal);
 
