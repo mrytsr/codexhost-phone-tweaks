@@ -5,7 +5,7 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "1.10.1",
+  "version": "1.11.0",
   "description": {
     "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls; (3) compact sidebar rows (~30% more rows visible). Each feature has its own switch.",
     "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认；② 精简手机抽屉 logo 行；③ 侧边栏紧凑列表——行高、字号、行距整体压缩，同屏多显示约 30% 行数。各功能有独立开关。"
@@ -81,19 +81,6 @@
       "description": {
         "en": "Hide the circular context-pressure indicator (ring + percent) in the composer dock above the input bar.",
         "zh-CN": "隐藏输入框上方 composer 底条里的上下文占用圆环胶囊（圆环 + 百分比）。"
-      }
-    },
-    {
-      "key": "pluginsDrawer",
-      "type": "boolean",
-      "default": true,
-      "label": {
-        "en": "Open plugins in a bottom sheet",
-        "zh-CN": "插件入口抽屉打开"
-      },
-      "description": {
-        "en": "Tapping the plugins entry in the drawer slides the plugins page up from the bottom (like the Settings sheet) instead of replacing the conversation view. Mask tap and the back key close it and return to the conversation.",
-        "zh-CN": "点抽屉里的「插件」入口时，插件页像设置面板一样从底部滑出显示（带遮罩），不再替换当前对话窗。点遮罩或按返回键关闭并回到对话窗。"
       }
     }
   ],

@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.10.1";
+const EXT_VERSION = "1.11.0";
 
 const TEXT = {
   zh: {
@@ -599,228 +599,6 @@ export function activate(api) {
     }
   }
 
-  /* ------------------------------------------ plugins entry bottom sheet */
-
-  /**
-   * Tapping the drawer's plugins entry normally replaces the conversation
-   * view in place. With this feature the tap is intercepted and the plugins
-   * page is presented in a bottom sheet (like the Settings dialog): the
-   * entry is tapped programmatically so the app renders the panel page, the
-   * rendered page node is then MOVED into an overlay panel that slides up
-   * from the bottom, and on close the node is moved back to its original
-   * spot (React keeps working on moved nodes — all updates are by
-   * reference). Closing via mask / close button / back key also unwinds the
-   * panel page through the layered-close contract, landing back on the
-   * conversation.
-   */
-  let pluginsSheetState = null;
-  let pluginsSheetHandler = null;
-  let autoClicking = false;
-
-  const PLUGINS_SHEET_Z = DIALOG_STICKY_Z - 50;
-
-  /** The fullscreen panel page the app renders into the main slot. */
-  function findPluginsPageRoot() {
-    const main = document.querySelector('[data-slot="main"]');
-    if (!main) return null;
-    const child = [...main.children].find(
-      (el) =>
-        isOnScreen(el) &&
-        !el.hasAttribute("data-split-workspace") &&
-        el.querySelector('[data-split-workspace]') === null,
-    );
-    return child instanceof HTMLElement ? child : null;
-  }
-
-  function pluginsSheetOpen() {
-    return pluginsSheetState !== null;
-  }
-
-
-  const PLUGINS_SHEET_CSS = `
-.mb-plugins-mask {
-  position: fixed;
-  inset: 0;
-  z-index: ${PLUGINS_SHEET_Z - 1};
-  background: rgba(0,0,0,0.42);
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-.mb-plugins-mask.mb-plugins-in { opacity: 1; }
-.mb-plugins-sheet {
-  position: fixed !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  top: auto !important;
-  width: 100% !important;
-  height: 92% !important;
-  max-height: none !important;
-  margin: 0 !important;
-  z-index: ${PLUGINS_SHEET_Z} !important;
-  background: Canvas !important;
-  color: CanvasText !important;
-  border-radius: 18px 18px 0 0 !important;
-  box-shadow: 0 -12px 40px rgba(0,0,0,0.3) !important;
-  transform: translateY(100%);
-  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
-  overflow: hidden !important;
-}
-.mb-plugins-sheet.mb-plugins-in { transform: translateY(0); }
-.mb-plugins-chrome {
-  position: fixed;
-  left: 0;
-  right: 0;
-  z-index: ${PLUGINS_SHEET_Z + 1};
-  top: calc(8% + 4px);
-  height: 0;
-  pointer-events: none;
-}
-.mb-plugins-chrome .mb-plugins-grabber {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  transform: translateX(-50%);
-  width: 44px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, CanvasText 24%, Canvas);
-}
-.mb-plugins-chrome .mb-plugins-close {
-  position: absolute;
-  right: 8px;
-  top: -2px;
-  width: 36px;
-  height: 36px;
-  border: none;
-  background: transparent;
-  border-radius: 10px;
-  font-size: 16px;
-  color: CanvasText;
-  cursor: pointer;
-  pointer-events: auto;
-}
-`;
-
-  function openPluginsSheet() {
-    if (pluginsSheetState !== null) return;
-    autoClicking = true;
-    try {
-      document.querySelector('button[data-sidebar-entry="codexhost-plugins"]')?.click();
-    } finally {
-      autoClicking = false;
-    }
-    const started = performance.now();
-    (function poll() {
-      const root = findPluginsPageRoot();
-      if (!(root instanceof HTMLElement)) {
-        if (performance.now() - started > 3000) {
-          debugLog("plugins sheet: page never rendered");
-          return;
-        }
-        requestAnimationFrame(poll);
-        return;
-      }
-      if (document.getElementById("mb-plugins-sheet-style") === null) {
-        const style = document.createElement("style");
-        style.id = "mb-plugins-sheet-style";
-        style.textContent = PLUGINS_SHEET_CSS;
-        document.head.append(style);
-      }
-      const mask = document.createElement("div");
-      mask.className = "mb-plugins-mask";
-      const chrome = document.createElement("div");
-      chrome.className = "mb-plugins-chrome";
-      const grabber = document.createElement("div");
-      grabber.className = "mb-plugins-grabber";
-      const close = document.createElement("button");
-      close.type = "button";
-      close.className = "mb-plugins-close";
-      close.textContent = "\u2715";
-      close.setAttribute("aria-label", "关闭");
-      const dismiss = () => closePluginsSheet(true);
-      close.addEventListener("click", dismiss);
-      mask.addEventListener("click", dismiss);
-      chrome.append(grabber, close);
-      // The page node itself becomes the sheet via a fixed-position class —
-      // it is never moved, so React reconciliation always sees exactly one
-      // instance (moving it made the app re-render a second copy in main).
-      root.classList.add("mb-plugins-sheet");
-      document.body.append(mask, chrome);
-      requestAnimationFrame(() => {
-        mask.classList.add("mb-plugins-in");
-        root.classList.add("mb-plugins-in");
-      });
-      pluginsSheetState = { root, mask, chrome };
-      debugLog("plugins sheet open");
-    })();
-  }
-
-  function closePluginsSheet(unwindPage) {
-    const state = pluginsSheetState;
-    if (state === null) return;
-    pluginsSheetState = null;
-    state.mask.classList.remove("mb-plugins-in");
-    state.root.classList.remove("mb-plugins-in");
-    state.chrome.style.opacity = "0";
-    window.setTimeout(() => {
-      state.root.classList.remove("mb-plugins-sheet");
-      state.mask.remove();
-      state.chrome.remove();
-      debugLog("plugins sheet closed");
-      if (unwindPage) {
-        // The app has no "collapse panel" affordance on the phone — its own
-        // way back to the conversation is selecting the session in the
-        // drawer. Re-tap the currently selected session row to land back on
-        // the conversation; if none exists (fresh page), at least re-open
-        // the navigation drawer.
-        const row = document.querySelector('[data-row-key^="session:"][aria-selected="true"]');
-        if (row instanceof HTMLElement) {
-          autoClicking = true;
-          try {
-            row.click();
-          } finally {
-            autoClicking = false;
-          }
-          debugLog("re-selected session");
-        } else {
-          const leading = document.querySelector("[data-shell-leading]");
-          [...(leading?.querySelectorAll("button") ?? [])].find(isOnScreen)?.click();
-          debugLog("no session row — reopened drawer");
-        }
-      }
-    }, 260);
-  }
-
-  function applyPluginsDrawer(on) {
-    if (on && pluginsSheetHandler === null) {
-      const onClick = (event) => {
-        if (autoClicking || !coarse.matches) return;
-        const button =
-          event.target instanceof Element
-            ? event.target.closest('button[data-sidebar-entry="codexhost-plugins"]')
-            : null;
-        if (!button) return;
-        event.preventDefault();
-        event.stopPropagation();
-        openPluginsSheet();
-      };
-      document.addEventListener("click", onClick, true);
-      pluginsSheetHandler = onClick;
-      debugLog("plugins drawer on");
-    } else if (!on && pluginsSheetHandler !== null) {
-      document.removeEventListener("click", pluginsSheetHandler, true);
-      pluginsSheetHandler = null;
-      if (pluginsSheetState !== null) {
-        pluginsSheetState.root.classList.remove("mb-plugins-sheet", "mb-plugins-in");
-        pluginsSheetState.mask.remove();
-        pluginsSheetState.chrome.remove();
-        pluginsSheetState = null;
-      }
-      debugLog("plugins drawer off");
-    }
-  }
-
   /* -------------------------------------------- auto-expand list windows */
 
 
@@ -1305,10 +1083,6 @@ export function activate(api) {
       hideDialog();
       return;
     }
-    if (pluginsSheetOpen()) {
-      closePluginsSheet(false);
-      return;
-    }
     if (!closeTopOverlay()) showLeaveDialog();
   }
 
@@ -1348,7 +1122,6 @@ export function activate(api) {
     queueMicrotask(pushGuard);
   }
   applyLogoControls();
-  applyPluginsDrawer(true);
   applyHideContextPill(true);
 
   wireHeaderLongPress(api.signal);
