@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.10.0";
+const EXT_VERSION = "1.10.1";
 
 const TEXT = {
   zh: {
@@ -636,43 +636,71 @@ export function activate(api) {
     return pluginsSheetState !== null;
   }
 
-  function closePluginsSheet(unwindPage) {
-    const state = pluginsSheetState;
-    if (state === null) return;
-    pluginsSheetState = null;
-    state.overlay.style.opacity = "0";
-    state.panel.style.transform = "translateY(100%)";
-    window.setTimeout(() => {
-      const { node, parent, before } = state.adopted;
-      if (node instanceof HTMLElement) {
-        if (parent && parent.isConnected) parent.insertBefore(node, before);
-        else document.querySelector('[data-slot="main"]')?.append(node);
-      }
-      state.overlay.remove();
-      debugLog("plugins sheet closed");
-      if (unwindPage) {
-        // The app has no "collapse panel" affordance on the phone — its own
-        // way back to the conversation is selecting the session in the
-        // drawer. Re-tap the currently selected session row (its DOM node
-        // survives the closed drawer) to land back on the conversation; if
-        // none exists (fresh page), at least re-open the navigation drawer.
-        const row = document.querySelector('[data-row-key^="session:"][aria-selected="true"]');
-        if (row instanceof HTMLElement) {
-          autoClicking = true;
-          try {
-            row.click();
-          } finally {
-            autoClicking = false;
-          }
-          debugLog("re-selected session");
-        } else {
-          const leading = document.querySelector("[data-shell-leading]");
-          [...(leading?.querySelectorAll("button") ?? [])].find(isOnScreen)?.click();
-          debugLog("no session row — reopened drawer");
-        }
-      }
-    }, 240);
-  }
+
+  const PLUGINS_SHEET_CSS = `
+.mb-plugins-mask {
+  position: fixed;
+  inset: 0;
+  z-index: ${PLUGINS_SHEET_Z - 1};
+  background: rgba(0,0,0,0.42);
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+.mb-plugins-mask.mb-plugins-in { opacity: 1; }
+.mb-plugins-sheet {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  width: 100% !important;
+  height: 92% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  z-index: ${PLUGINS_SHEET_Z} !important;
+  background: Canvas !important;
+  color: CanvasText !important;
+  border-radius: 18px 18px 0 0 !important;
+  box-shadow: 0 -12px 40px rgba(0,0,0,0.3) !important;
+  transform: translateY(100%);
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  overflow: hidden !important;
+}
+.mb-plugins-sheet.mb-plugins-in { transform: translateY(0); }
+.mb-plugins-chrome {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: ${PLUGINS_SHEET_Z + 1};
+  top: calc(8% + 4px);
+  height: 0;
+  pointer-events: none;
+}
+.mb-plugins-chrome .mb-plugins-grabber {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, CanvasText 24%, Canvas);
+}
+.mb-plugins-chrome .mb-plugins-close {
+  position: absolute;
+  right: 8px;
+  top: -2px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-size: 16px;
+  color: CanvasText;
+  cursor: pointer;
+  pointer-events: auto;
+}
+`;
 
   function openPluginsSheet() {
     if (pluginsSheetState !== null) return;
@@ -693,91 +721,75 @@ export function activate(api) {
         requestAnimationFrame(poll);
         return;
       }
-      const overlay = document.createElement("div");
-      overlay.setAttribute("data-mobile-back-plugins-sheet", "");
-      overlay.setAttribute("role", "dialog");
-      overlay.setAttribute("aria-modal", "true");
-      overlay.setAttribute("aria-label", "插件");
-      Object.assign(overlay.style, {
-        position: "fixed",
-        inset: "0",
-        zIndex: String(PLUGINS_SHEET_Z),
-        background: "rgba(0,0,0,0.42)",
-        opacity: "0",
-        transition: "opacity 220ms ease",
-      });
-      const panel = document.createElement("div");
-      Object.assign(panel.style, {
-        position: "absolute",
-        left: "0",
-        right: "0",
-        bottom: "0",
-        height: "92%",
-        display: "flex",
-        flexDirection: "column",
-        background: "Canvas",
-        color: "CanvasText",
-        borderRadius: "18px 18px 0 0",
-        boxShadow: "0 -12px 40px rgba(0,0,0,0.3)",
-        transform: "translateY(100%)",
-        transition: "transform 260ms cubic-bezier(0.32, 0.72, 0, 1)",
-        overflow: "hidden",
-      });
+      if (document.getElementById("mb-plugins-sheet-style") === null) {
+        const style = document.createElement("style");
+        style.id = "mb-plugins-sheet-style";
+        style.textContent = PLUGINS_SHEET_CSS;
+        document.head.append(style);
+      }
+      const mask = document.createElement("div");
+      mask.className = "mb-plugins-mask";
+      const chrome = document.createElement("div");
+      chrome.className = "mb-plugins-chrome";
       const grabber = document.createElement("div");
-      Object.assign(grabber.style, {
-        flex: "none",
-        width: "44px",
-        height: "4px",
-        margin: "10px auto 4px",
-        borderRadius: "2px",
-        background: "color-mix(in srgb, CanvasText 24%, Canvas)",
-      });
+      grabber.className = "mb-plugins-grabber";
       const close = document.createElement("button");
       close.type = "button";
+      close.className = "mb-plugins-close";
       close.textContent = "\u2715";
       close.setAttribute("aria-label", "关闭");
-      Object.assign(close.style, {
-        position: "absolute",
-        top: "6px",
-        right: "8px",
-        width: "36px",
-        height: "36px",
-        border: "none",
-        background: "transparent",
-        borderRadius: "10px",
-        fontSize: "16px",
-        color: "inherit",
-        cursor: "pointer",
-      });
-      const content = document.createElement("div");
-      Object.assign(content.style, {
-        flex: "1",
-        minHeight: "0",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      });
-      const adopted = { node: root, parent: root.parentElement, before: root.nextSibling };
-      content.append(root);
-      panel.append(grabber, close, content);
-      overlay.append(panel);
-      const onMask = (event) => {
-        if (event.target === overlay || event.target === grabber) {
-          event.preventDefault();
-          event.stopPropagation();
-          closePluginsSheet(true);
-        }
-      };
-      overlay.addEventListener("click", onMask);
-      close.addEventListener("click", () => closePluginsSheet(true));
-      document.body.append(overlay);
+      const dismiss = () => closePluginsSheet(true);
+      close.addEventListener("click", dismiss);
+      mask.addEventListener("click", dismiss);
+      chrome.append(grabber, close);
+      // The page node itself becomes the sheet via a fixed-position class —
+      // it is never moved, so React reconciliation always sees exactly one
+      // instance (moving it made the app re-render a second copy in main).
+      root.classList.add("mb-plugins-sheet");
+      document.body.append(mask, chrome);
       requestAnimationFrame(() => {
-        overlay.style.opacity = "1";
-        panel.style.transform = "translateY(0)";
+        mask.classList.add("mb-plugins-in");
+        root.classList.add("mb-plugins-in");
       });
-      pluginsSheetState = { overlay, panel, adopted };
+      pluginsSheetState = { root, mask, chrome };
       debugLog("plugins sheet open");
     })();
+  }
+
+  function closePluginsSheet(unwindPage) {
+    const state = pluginsSheetState;
+    if (state === null) return;
+    pluginsSheetState = null;
+    state.mask.classList.remove("mb-plugins-in");
+    state.root.classList.remove("mb-plugins-in");
+    state.chrome.style.opacity = "0";
+    window.setTimeout(() => {
+      state.root.classList.remove("mb-plugins-sheet");
+      state.mask.remove();
+      state.chrome.remove();
+      debugLog("plugins sheet closed");
+      if (unwindPage) {
+        // The app has no "collapse panel" affordance on the phone — its own
+        // way back to the conversation is selecting the session in the
+        // drawer. Re-tap the currently selected session row to land back on
+        // the conversation; if none exists (fresh page), at least re-open
+        // the navigation drawer.
+        const row = document.querySelector('[data-row-key^="session:"][aria-selected="true"]');
+        if (row instanceof HTMLElement) {
+          autoClicking = true;
+          try {
+            row.click();
+          } finally {
+            autoClicking = false;
+          }
+          debugLog("re-selected session");
+        } else {
+          const leading = document.querySelector("[data-shell-leading]");
+          [...(leading?.querySelectorAll("button") ?? [])].find(isOnScreen)?.click();
+          debugLog("no session row — reopened drawer");
+        }
+      }
+    }, 260);
   }
 
   function applyPluginsDrawer(on) {
@@ -799,7 +811,12 @@ export function activate(api) {
     } else if (!on && pluginsSheetHandler !== null) {
       document.removeEventListener("click", pluginsSheetHandler, true);
       pluginsSheetHandler = null;
-      closePluginsSheet(false);
+      if (pluginsSheetState !== null) {
+        pluginsSheetState.root.classList.remove("mb-plugins-sheet", "mb-plugins-in");
+        pluginsSheetState.mask.remove();
+        pluginsSheetState.chrome.remove();
+        pluginsSheetState = null;
+      }
       debugLog("plugins drawer off");
     }
   }

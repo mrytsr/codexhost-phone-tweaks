@@ -5,7 +5,7 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": {
     "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls; (3) compact sidebar rows (~30% more rows visible). Each feature has its own switch.",
     "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认；② 精简手机抽屉 logo 行；③ 侧边栏紧凑列表——行高、字号、行距整体压缩，同屏多显示约 30% 行数。各功能有独立开关。"
