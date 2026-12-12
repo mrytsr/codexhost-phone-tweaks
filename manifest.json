@@ -5,10 +5,10 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": {
-    "en": "Phone usability pack: (1) re-claims the system back key with layered close + leave confirmation; (2) trims the phone drawer logo row to icon-only controls; (3) compact sidebar rows (~30% more rows visible). Each feature has its own switch.",
-    "zh-CN": "手机端体验优化集合：① 接管系统返回键——逐层关闭弹层、离开前确认；② 精简手机抽屉 logo 行；③ 侧边栏紧凑列表——行高、字号、行距整体压缩，同屏多显示约 30% 行数。各功能有独立开关。"
+    "en": "Phone usability pack: compact sidebar rows, icon-only drawer logo row, auto-expand session lists, hide the context-usage pill, and long-press the header title for the session menu. Each feature has its own switch.",
+    "zh-CN": "手机端体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、会话列表自动展开、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。每个功能都有独立开关。"
   },
   "details": {
     "en": "# Mobile Back Key\n\nRe-claims the system back gesture / hardware back key inside the CodexHost Web (PWA) on phones:\n\n- **Layered close**: while any overlay is in front of the conversation (settings sheet, phone sidebar drawer and its sub-views, menus, lightbox, right sidebar with terminal / files / browser…), each back press closes exactly one layer until the conversation window is back.\n- **Leave confirmation**: when the conversation window is fully visible, a back press opens a \"leave?\" confirmation card instead of exiting immediately.\n- **Session menu on the card**: long-pressing the card's title dismisses the card and opens the current session's sidebar context menu (the drawer is reopened first if needed); haptic feedback signals when the menu cannot be opened.\n- **Second back cancels**: while the confirmation card is open, another back press dismisses it and stays.\n\nOnly engages on coarse-pointer (touch) devices — desktop browsers keep the native back behavior. Implemented purely with a `history.pushState` guard plus the app's own modal-layer Escape contract, so no app code is patched.",
@@ -18,19 +18,6 @@
     "interface"
   ],
   "settingsSchema": [
-    {
-      "key": "backGuard",
-      "type": "boolean",
-      "default": true,
-      "label": {
-        "en": "Back-key takeover",
-        "zh-CN": "接管返回键"
-      },
-      "description": {
-        "en": "Layered close + leave confirmation on the system back key (phones only). When off, back keeps its native browser behavior.",
-        "zh-CN": "开启后系统返回键被接管：逐层关闭弹层 + 离开确认卡片（仅手机）。关闭后返回键保持浏览器原生行为。"
-      }
-    },
     {
       "key": "logoControls",
       "type": "boolean",
