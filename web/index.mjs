@@ -45,7 +45,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "1.9.0";
+const EXT_VERSION = "1.10.0";
 
 const TEXT = {
   zh: {
@@ -599,66 +599,208 @@ export function activate(api) {
     }
   }
 
-  /* -------------------------------------- plugins entry in a new window */
-
+  /* ------------------------------------------ plugins entry bottom sheet */
 
   /**
    * Tapping the drawer's plugins entry normally replaces the conversation
    * view in place. With this feature the tap is intercepted and the plugins
-   * page opens in a new browser window/tab instead: the click opens the
-   * current URL with a `#pt-panel=plugins` deep link, and — because this
-   * extension runs in every app window — the new window auto-taps the same
-   * entry once after load and cleans the hash. On phones the new window is
-   * a browser tab; its back key returns to the conversation view (the
-   * layered-close contract handles the panel page).
+   * page is presented in a bottom sheet (like the Settings dialog): the
+   * entry is tapped programmatically so the app renders the panel page, the
+   * rendered page node is then MOVED into an overlay panel that slides up
+   * from the bottom, and on close the node is moved back to its original
+   * spot (React keeps working on moved nodes — all updates are by
+   * reference). Closing via mask / close button / back key also unwinds the
+   * panel page through the layered-close contract, landing back on the
+   * conversation.
    */
-  let newWindowState = null; // { onClick }
+  let pluginsSheetState = null;
+  let pluginsSheetHandler = null;
   let autoClicking = false;
 
-  function enterPanelFromHash() {
-    if (!location.hash.includes("pt-panel=plugins")) return;
+  const PLUGINS_SHEET_Z = DIALOG_STICKY_Z - 50;
+
+  /** The fullscreen panel page the app renders into the main slot. */
+  function findPluginsPageRoot() {
+    const main = document.querySelector('[data-slot="main"]');
+    if (!main) return null;
+    const child = [...main.children].find(
+      (el) =>
+        isOnScreen(el) &&
+        !el.hasAttribute("data-split-workspace") &&
+        el.querySelector('[data-split-workspace]') === null,
+    );
+    return child instanceof HTMLElement ? child : null;
+  }
+
+  function pluginsSheetOpen() {
+    return pluginsSheetState !== null;
+  }
+
+  function closePluginsSheet(unwindPage) {
+    const state = pluginsSheetState;
+    if (state === null) return;
+    pluginsSheetState = null;
+    state.overlay.style.opacity = "0";
+    state.panel.style.transform = "translateY(100%)";
+    window.setTimeout(() => {
+      const { node, parent, before } = state.adopted;
+      if (node instanceof HTMLElement) {
+        if (parent && parent.isConnected) parent.insertBefore(node, before);
+        else document.querySelector('[data-slot="main"]')?.append(node);
+      }
+      state.overlay.remove();
+      debugLog("plugins sheet closed");
+      if (unwindPage) {
+        // The app has no "collapse panel" affordance on the phone — its own
+        // way back to the conversation is selecting the session in the
+        // drawer. Re-tap the currently selected session row (its DOM node
+        // survives the closed drawer) to land back on the conversation; if
+        // none exists (fresh page), at least re-open the navigation drawer.
+        const row = document.querySelector('[data-row-key^="session:"][aria-selected="true"]');
+        if (row instanceof HTMLElement) {
+          autoClicking = true;
+          try {
+            row.click();
+          } finally {
+            autoClicking = false;
+          }
+          debugLog("re-selected session");
+        } else {
+          const leading = document.querySelector("[data-shell-leading]");
+          [...(leading?.querySelectorAll("button") ?? [])].find(isOnScreen)?.click();
+          debugLog("no session row — reopened drawer");
+        }
+      }
+    }, 240);
+  }
+
+  function openPluginsSheet() {
+    if (pluginsSheetState !== null) return;
+    autoClicking = true;
+    try {
+      document.querySelector('button[data-sidebar-entry="codexhost-plugins"]')?.click();
+    } finally {
+      autoClicking = false;
+    }
     const started = performance.now();
     (function poll() {
-      const button = document.querySelector('button[data-sidebar-entry="codexhost-plugins"]');
-      if (button instanceof HTMLElement) {
-        autoClicking = true;
-        try {
-          button.click();
-        } finally {
-          autoClicking = false;
+      const root = findPluginsPageRoot();
+      if (!(root instanceof HTMLElement)) {
+        if (performance.now() - started > 3000) {
+          debugLog("plugins sheet: page never rendered");
+          return;
         }
-        history.replaceState(history.state, "", location.pathname + location.search);
-        debugLog("plugins page opened in new window");
+        requestAnimationFrame(poll);
         return;
       }
-      if (performance.now() - started > 10000) return;
-      window.setTimeout(poll, 250);
+      const overlay = document.createElement("div");
+      overlay.setAttribute("data-mobile-back-plugins-sheet", "");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "插件");
+      Object.assign(overlay.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: String(PLUGINS_SHEET_Z),
+        background: "rgba(0,0,0,0.42)",
+        opacity: "0",
+        transition: "opacity 220ms ease",
+      });
+      const panel = document.createElement("div");
+      Object.assign(panel.style, {
+        position: "absolute",
+        left: "0",
+        right: "0",
+        bottom: "0",
+        height: "92%",
+        display: "flex",
+        flexDirection: "column",
+        background: "Canvas",
+        color: "CanvasText",
+        borderRadius: "18px 18px 0 0",
+        boxShadow: "0 -12px 40px rgba(0,0,0,0.3)",
+        transform: "translateY(100%)",
+        transition: "transform 260ms cubic-bezier(0.32, 0.72, 0, 1)",
+        overflow: "hidden",
+      });
+      const grabber = document.createElement("div");
+      Object.assign(grabber.style, {
+        flex: "none",
+        width: "44px",
+        height: "4px",
+        margin: "10px auto 4px",
+        borderRadius: "2px",
+        background: "color-mix(in srgb, CanvasText 24%, Canvas)",
+      });
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "\u2715";
+      close.setAttribute("aria-label", "关闭");
+      Object.assign(close.style, {
+        position: "absolute",
+        top: "6px",
+        right: "8px",
+        width: "36px",
+        height: "36px",
+        border: "none",
+        background: "transparent",
+        borderRadius: "10px",
+        fontSize: "16px",
+        color: "inherit",
+        cursor: "pointer",
+      });
+      const content = document.createElement("div");
+      Object.assign(content.style, {
+        flex: "1",
+        minHeight: "0",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      });
+      const adopted = { node: root, parent: root.parentElement, before: root.nextSibling };
+      content.append(root);
+      panel.append(grabber, close, content);
+      overlay.append(panel);
+      const onMask = (event) => {
+        if (event.target === overlay || event.target === grabber) {
+          event.preventDefault();
+          event.stopPropagation();
+          closePluginsSheet(true);
+        }
+      };
+      overlay.addEventListener("click", onMask);
+      close.addEventListener("click", () => closePluginsSheet(true));
+      document.body.append(overlay);
+      requestAnimationFrame(() => {
+        overlay.style.opacity = "1";
+        panel.style.transform = "translateY(0)";
+      });
+      pluginsSheetState = { overlay, panel, adopted };
+      debugLog("plugins sheet open");
     })();
   }
 
-  function applyPluginsNewWindow(on) {
-    if (on && newWindowState === null) {
+  function applyPluginsDrawer(on) {
+    if (on && pluginsSheetHandler === null) {
       const onClick = (event) => {
-        if (autoClicking) return;
+        if (autoClicking || !coarse.matches) return;
         const button =
           event.target instanceof Element
             ? event.target.closest('button[data-sidebar-entry="codexhost-plugins"]')
             : null;
-        if (!button || !coarse.matches) return;
+        if (!button) return;
         event.preventDefault();
         event.stopPropagation();
-        const base = location.href.split("#")[0];
-        window.open(base + "#pt-panel=plugins", "_blank");
-        debugLog("plugins opened in new window");
+        openPluginsSheet();
       };
       document.addEventListener("click", onClick, true);
-      newWindowState = { onClick };
-      enterPanelFromHash();
-      debugLog("plugins new-window on");
-    } else if (!on && newWindowState !== null) {
-      document.removeEventListener("click", newWindowState.onClick, true);
-      newWindowState = null;
-      debugLog("plugins new-window off");
+      pluginsSheetHandler = onClick;
+      debugLog("plugins drawer on");
+    } else if (!on && pluginsSheetHandler !== null) {
+      document.removeEventListener("click", pluginsSheetHandler, true);
+      pluginsSheetHandler = null;
+      closePluginsSheet(false);
+      debugLog("plugins drawer off");
     }
   }
 
@@ -1146,6 +1288,10 @@ export function activate(api) {
       hideDialog();
       return;
     }
+    if (pluginsSheetOpen()) {
+      closePluginsSheet(false);
+      return;
+    }
     if (!closeTopOverlay()) showLeaveDialog();
   }
 
@@ -1185,7 +1331,7 @@ export function activate(api) {
     queueMicrotask(pushGuard);
   }
   applyLogoControls();
-  applyPluginsNewWindow(true);
+  applyPluginsDrawer(true);
   applyHideContextPill(true);
 
   wireHeaderLongPress(api.signal);
