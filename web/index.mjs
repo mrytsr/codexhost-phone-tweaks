@@ -27,7 +27,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.0.0";
+const EXT_VERSION = "2.1.0";
 
 export function activate(api) {
   const coarse = window.matchMedia("(pointer: coarse)");
@@ -370,7 +370,68 @@ export function activate(api) {
 
 
 
+  /* ------------------------------------------- full-width composer card */
+
+  /**
+   * Phone: stretch the composer card edge-to-edge. The side gutters come
+   * from container paddings that vary across builds, so they are measured
+   * at runtime (card rect vs viewport) and cancelled with negative margins
+   * — no class-name or hardcoded-offset coupling. A MutationObserver +
+   * resize listener re-calibrates while enabled.
+   */
+  let composerBleedState = null; // { observer, resize }
+
+  function recalibrateComposerCard() {
+    const card = document.querySelector("[data-composer-card]");
+    if (!(card instanceof HTMLElement)) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.width < 40) return; // hidden / transitioning
+    const left = rect.left;
+    const right = window.innerWidth - rect.right;
+    if (left <= 1 && right <= 1) return; // already full-bleed
+    card.style.setProperty("margin-left", `${-left}px`);
+    card.style.setProperty("margin-right", `${-right}px`);
+    card.style.setProperty("width", `calc(100% + ${Math.round(left + right)}px)`);
+    card.style.setProperty("max-width", "none");
+    card.style.setProperty("border-radius", "0");
+  }
+
+  function clearComposerCardStyles() {
+    for (const card of document.querySelectorAll("[data-composer-card]")) {
+      for (const prop of ["margin-left", "margin-right", "width", "max-width", "border-radius"]) {
+        card.style.removeProperty(prop);
+      }
+    }
+  }
+
+  function applyComposerFullBleed(on) {
+    if (on && composerBleedState === null) {
+      let queued = false;
+      const observer = new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          recalibrateComposerCard();
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      const onResize = () => recalibrateComposerCard();
+      window.addEventListener("resize", onResize);
+      composerBleedState = { observer, resize: onResize };
+      recalibrateComposerCard();
+      debugLog("composer full-bleed on");
+    } else if (!on && composerBleedState !== null) {
+      composerBleedState.observer.disconnect();
+      window.removeEventListener("resize", composerBleedState.resize);
+      composerBleedState = null;
+      clearComposerCardStyles();
+      debugLog("composer full-bleed off");
+    }
+  }
+
   /* ------------------------------------------- hide context-usage pill */
+
 
   /**
    * The composer dock (bottom bar above the input) shows a circular
@@ -736,6 +797,7 @@ export function activate(api) {
 
   applyLogoControls();
   applyHideContextPill(true);
+  applyComposerFullBleed(true);
 
   wireHeaderLongPress(api.signal);
 

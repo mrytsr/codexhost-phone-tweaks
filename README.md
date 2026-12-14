@@ -18,11 +18,15 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——手
 
 自动点掉「展开显示」折叠钮，已加载的会话全部直接渲染（等效于取消每级 5 个的窗口限制；窗口大小本身是 React 内部状态，插件无法改数值，只能自动点掉）。列表很长时略耗渲染性能，按需开启。
 
-## 功能四：隐藏上下文用量胶囊（hideContextPill，默认开）
+## 功能四：输入框左右贯通（composerFullBleed，默认开）
+
+手机端输入框卡片拉伸到屏幕左右边缘（运行时测量父容器留白并以负 margin 精确抵消，适配任何构建；MutationObserver + resize 监听在重渲染/转屏后自动重新校准）。
+
+## 功能五：隐藏上下文用量胶囊（hideContextPill，默认开）
 
 隐藏输入框上方 composer 底条里的上下文占用圆环胶囊（圆环 + 百分比）。
 
-## 功能五：长按顶栏标题打开会话菜单
+## 功能六：长按顶栏标题打开会话菜单
 
 在对话窗直接**长按顶栏标题**（标题文本及面包屑两侧的空白处均可，标题栏的按钮除外）即可打开当前会话的侧边栏菜单（抽屉未展开时先自动展开）；长按会抑制标题的文本选中 / 系统长按菜单（`user-select:none` + `touch-action:none`），并以短震动反馈。
 
@@ -33,6 +37,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——手
 - **抽屉 logo 行 icon 控件**：`logoControls`，默认开
 - **侧边栏紧凑列表**：`compactSidebar`，默认开
 - **会话列表自动展开**：`autoExpand`，默认关
+- **输入框左右贯通**：`composerFullBleed`，默认开
 - **隐藏上下文用量胶囊**：`hideContextPill`，默认开
 
 若开关改动在手机上迟迟不生效，可能是当前 CLI 构建的扩展设置 RPC 通道问题（读取挂起时插件保持默认开启）。
