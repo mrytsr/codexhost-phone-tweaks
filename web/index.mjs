@@ -27,7 +27,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.0";
+const EXT_VERSION = "2.1.1";
 
 export function activate(api) {
   const coarse = window.matchMedia("(pointer: coarse)");
@@ -379,7 +379,24 @@ export function activate(api) {
    * — no class-name or hardcoded-offset coupling. A MutationObserver +
    * resize listener re-calibrates while enabled.
    */
-  let composerBleedState = null; // { observer, resize }
+  let composerBleedState = null; // { observer, resize, style }
+
+  // The deployed card CSS sets its 10px radius with !important, which beats
+  // inline styles — inject a same-importance rule later in the head instead
+  // (doubled attribute selector wins specificity), including the card's
+  // inner row corners, so the full-bleed card reads as a true edge-to-edge
+  // bar.
+  const COMPOSER_BLEED_CSS = `
+@media (pointer: coarse) {
+  html [data-composer-card][data-composer-card],
+  html[data-cx-ext-github-primer-themes-gh-active] [data-composer-card][data-composer-card] {
+    border-radius: 0 !important;
+  }
+  html [data-composer-card][data-composer-card] > *,
+  html[data-cx-ext-github-primer-themes-gh-active] [data-composer-card][data-composer-card] > * {
+    border-radius: 0 !important;
+  }
+}`;
 
   function recalibrateComposerCard() {
     const card = document.querySelector("[data-composer-card]");
@@ -393,12 +410,11 @@ export function activate(api) {
     card.style.setProperty("margin-right", `${-right}px`);
     card.style.setProperty("width", `calc(100% + ${Math.round(left + right)}px)`);
     card.style.setProperty("max-width", "none");
-    card.style.setProperty("border-radius", "0");
   }
 
   function clearComposerCardStyles() {
     for (const card of document.querySelectorAll("[data-composer-card]")) {
-      for (const prop of ["margin-left", "margin-right", "width", "max-width", "border-radius"]) {
+      for (const prop of ["margin-left", "margin-right", "width", "max-width"]) {
         card.style.removeProperty(prop);
       }
     }
@@ -406,6 +422,10 @@ export function activate(api) {
 
   function applyComposerFullBleed(on) {
     if (on && composerBleedState === null) {
+      const style = document.createElement("style");
+      style.dataset.mobileBackComposerBleed = "";
+      style.textContent = COMPOSER_BLEED_CSS;
+      document.head.append(style);
       let queued = false;
       const observer = new MutationObserver(() => {
         if (queued) return;
@@ -418,12 +438,13 @@ export function activate(api) {
       observer.observe(document.body, { childList: true, subtree: true });
       const onResize = () => recalibrateComposerCard();
       window.addEventListener("resize", onResize);
-      composerBleedState = { observer, resize: onResize };
+      composerBleedState = { observer, resize: onResize, style };
       recalibrateComposerCard();
       debugLog("composer full-bleed on");
     } else if (!on && composerBleedState !== null) {
       composerBleedState.observer.disconnect();
       window.removeEventListener("resize", composerBleedState.resize);
+      composerBleedState.style.remove();
       composerBleedState = null;
       clearComposerCardStyles();
       debugLog("composer full-bleed off");

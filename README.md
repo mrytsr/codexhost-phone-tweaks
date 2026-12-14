@@ -20,7 +20,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——手
 
 ## 功能四：输入框左右贯通（composerFullBleed，默认开）
 
-手机端输入框卡片拉伸到屏幕左右边缘（运行时测量父容器留白并以负 margin 精确抵消，适配任何构建；MutationObserver + resize 监听在重渲染/转屏后自动重新校准）。
+手机端输入框卡片拉伸到屏幕左右边缘（运行时测量父容器留白并以负 margin 精确抵消，适配任何构建；MutationObserver + resize 监听在重渲染/转屏后自动重新校准），并去除卡片圆角（含 github-primer-themes 主题下的圆角覆盖）。
 
 ## 功能五：隐藏上下文用量胶囊（hideContextPill，默认开）
 
