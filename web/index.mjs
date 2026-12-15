@@ -28,7 +28,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.2";
+const EXT_VERSION = "2.1.3";
 
 export function activate(api) {
   // Touch-capable laptops have a mouse-like primary pointer and hover; treat
@@ -813,6 +813,8 @@ export function activate(api) {
     const nextLogo = values.logoControls !== false;
     applyCompactSidebar(values.compactSidebar !== false);
     applyAutoExpand(values.autoExpand === true);
+    applyHideContextPill(values.hideContextPill !== false);
+    applyComposerFullBleed(values.composerFullBleed !== false);
     if (nextLogo !== logoOn) {
       logoOn = nextLogo;
       if (logoOn) applyLogoControls();
@@ -846,5 +848,7 @@ export function activate(api) {
     teardownLogoControls();
     applyCompactSidebar(false);
     applyAutoExpand(false);
+    applyHideContextPill(false);
+    applyComposerFullBleed(false);
   });
 }
