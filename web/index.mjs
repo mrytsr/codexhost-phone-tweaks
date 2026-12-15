@@ -28,7 +28,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.3";
+const EXT_VERSION = "2.1.4";
 
 export function activate(api) {
   // Touch-capable laptops have a mouse-like primary pointer and hover; treat
@@ -435,8 +435,10 @@ export function activate(api) {
       const observer = new MutationObserver(() => {
         if (queued) return;
         queued = true;
+        const activeState = composerBleedState;
         requestAnimationFrame(() => {
           queued = false;
+          if (composerBleedState !== activeState) return;
           recalibrateComposerCard();
         });
       });

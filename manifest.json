@@ -5,7 +5,7 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": {
     "en": "Mobile-only usability pack: compact sidebar rows, icon-only drawer logo row, auto-expand session lists, hide the context-usage pill, and long-press the header title for the session menu. Inactive in desktop browsers.",
     "zh-CN": "仅移动端生效的体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、会话列表自动展开、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。桌面浏览器不生效。"
