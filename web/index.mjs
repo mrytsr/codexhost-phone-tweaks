@@ -14,8 +14,9 @@
  *  - Long-press the conversation header title to open the current session's
  *    own sidebar context menu (the drawer is re-opened first if needed).
  *
- *  Everything is gated to coarse-pointer (touch) devices where applicable;
- *  desktop browsers are not affected. No app code is patched.
+ *  The whole extension is gated to mobile devices (`pointer: coarse` +
+ *  `hover: none`), so desktop browsers never inject styles, observe DOM
+ *  mutations, or install gestures. No app code is patched.
  */
 
 /** Base z-index for extension-owned fixed overlays (diagnostic HUD). */
@@ -27,9 +28,13 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.1";
+const EXT_VERSION = "2.1.2";
 
 export function activate(api) {
+  // Touch-capable laptops have a mouse-like primary pointer and hover; treat
+  // them as desktop. Phones and tablets report a non-hover primary pointer.
+  if (!window.matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+
   const coarse = window.matchMedia("(pointer: coarse)");
 
   const vibrate = (ms) => {

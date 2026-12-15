@@ -1,6 +1,6 @@
 # phone-tweaks — CodexHost 手机版优化
 
-CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——手机端体验优化集合，各功能有独立开关：
+CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——仅移动端生效的体验优化集合，各功能有独立开关；桌面浏览器不会注入样式、监听 DOM 或安装手势。
 
 ## 功能一：抽屉 logo 行 icon 控件（对齐核心 PR #1957 + 裁剪）
 
@@ -55,9 +55,8 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——手
 - 纯 CSS 隐藏类功能（上下文胶囊）用结构化选择器（aria-label + SVG 特征），不依赖 CSS module hash 类名。
 
 ## 安装
-## 安装
 
-CodexHost 插件中心搜索 **手机返回键优化**，或手动导入本仓库 Release 中的 zip。
+CodexHost 插件中心搜索 **手机版优化**，或手动导入本仓库 Release 中的 zip。
 
 ## 许可
 

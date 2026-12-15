@@ -5,14 +5,14 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": {
-    "en": "Phone usability pack: compact sidebar rows, icon-only drawer logo row, auto-expand session lists, hide the context-usage pill, and long-press the header title for the session menu. Each feature has its own switch.",
-    "zh-CN": "手机端体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、会话列表自动展开、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。每个功能都有独立开关。"
+    "en": "Mobile-only usability pack: compact sidebar rows, icon-only drawer logo row, auto-expand session lists, hide the context-usage pill, and long-press the header title for the session menu. Inactive in desktop browsers.",
+    "zh-CN": "仅移动端生效的体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、会话列表自动展开、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。桌面浏览器不生效。"
   },
   "details": {
-    "en": "# Mobile Back Key\n\nRe-claims the system back gesture / hardware back key inside the CodexHost Web (PWA) on phones:\n\n- **Layered close**: while any overlay is in front of the conversation (settings sheet, phone sidebar drawer and its sub-views, menus, lightbox, right sidebar with terminal / files / browser…), each back press closes exactly one layer until the conversation window is back.\n- **Leave confirmation**: when the conversation window is fully visible, a back press opens a \"leave?\" confirmation card instead of exiting immediately.\n- **Session menu on the card**: long-pressing the card's title dismisses the card and opens the current session's sidebar context menu (the drawer is reopened first if needed); haptic feedback signals when the menu cannot be opened.\n- **Second back cancels**: while the confirmation card is open, another back press dismisses it and stays.\n\nOnly engages on coarse-pointer (touch) devices — desktop browsers keep the native back behavior. Implemented purely with a `history.pushState` guard plus the app's own modal-layer Escape contract, so no app code is patched.",
-    "zh-CN": "# 手机返回键优化\n\n接管 CodexHost Web（PWA）在手机端的系统返回手势 / 返回键，按下时的优先级：\n\n1. **菜单弹层**：返回先关闭当前打开的菜单。\n2. **右侧栏**（终端、文件、Git、浏览器、开始……）：返回等效右上角的收起（最小化）钮，收起整个右侧栏回到对话窗。\n3. **模态层**（设置面板、图片灯箱、抽屉子页……）：返回逐层关闭。\n4. **主区域全屏页**（导入会话……）：返回等效左上角的收起（Ⅱ）钮，重新打开导航抽屉。\n5. **侧边栏抽屉**（会话导航栏）：返回收起抽屉。\n6. **以上都没有**（对话窗完整可见）：弹出「离开会话？」确认卡片；再按一次返回等同「留在此页」。\n\n确认卡片标题支持长按：长按「离开会话？」会关闭卡片并打开当前会话的侧边栏菜单（抽屉未展开时先自动展开）；无法打开时以短震动提示。\n\n仅在粗指针（触屏）设备上生效，桌面浏览器保持原生返回行为。实现完全基于 `history.pushState` 哨兵 + 应用自身的模态层 Escape 关闭契约，不修改应用代码。"
+    "en": "# Phone Tweaks\n\nA mobile-only usability pack. It stays completely inactive in desktop browsers: no style injection, DOM observers, or gestures.\n\n- **Drawer logo row**: icon-only panel, settings and drawer-toggle controls.\n- **Compact sidebar rows**: denser session lists.\n- **Auto-expand session lists**: reveal every loaded session.\n- **Full-width composer**: stretch the input card edge-to-edge and remove its corners.\n- **Hide context pill**: remove the composer's context-usage ring.\n- **Session menu**: long-press the conversation header title.\n\nEach feature has its own settings switch. No app code is patched.",
+    "zh-CN": "# 手机版优化\n\n仅移动端生效的体验优化集合。桌面浏览器完全禁用插件：不注入样式、不监听 DOM、不安装手势。\n\n- **抽屉 logo 行**：面板、设置和收起抽屉改为 icon 控件。\n- **紧凑侧边栏**：同屏显示更多会话。\n- **自动展开列表**：显示所有已加载会话。\n- **输入框贯通**：输入框卡片左右贴边并去除圆角。\n- **隐藏用量胶囊**：隐藏输入框上方的上下文占用圆环。\n- **会话菜单**：长按对话窗顶栏标题打开。\n\n每个功能有独立设置开关，不修改应用代码。"
   },
   "categories": [
     "interface"
