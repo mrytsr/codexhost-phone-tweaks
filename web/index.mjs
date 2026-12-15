@@ -28,12 +28,16 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.4";
+const EXT_VERSION = "2.1.5";
 
 export function activate(api) {
-  // Touch-capable laptops have a mouse-like primary pointer and hover; treat
-  // them as desktop. Phones and tablets report a non-hover primary pointer.
-  if (!window.matchMedia("(pointer: coarse) and (hover: none)").matches) return;
+  // Some desktop/touch-screen environments can report a non-hover primary
+  // pointer, so the media query alone is not enough. Prefer Chromium's
+  // explicit mobile flag and fall back to a mobile UA token.
+  const isMobileDevice =
+    navigator.userAgentData?.mobile === true ||
+    /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
+  if (!isMobileDevice) return;
 
   const coarse = window.matchMedia("(pointer: coarse)");
 
