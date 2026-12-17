@@ -14,9 +14,10 @@
  *  - Long-press the conversation header title to open the current session's
  *    own sidebar context menu (the drawer is re-opened first if needed).
  *
- *  The whole extension is gated to mobile devices (`pointer: coarse` +
- *  `hover: none`), so desktop browsers never inject styles, observe DOM
- *  mutations, or install gestures. No app code is patched.
+ *  Every feature is mobile-only (mobile UA gate) except auto-expand, which
+ *  is also active in desktop browsers (the sidebar renders the same
+ *  overflow buttons there). Mobile browsers never get styles, DOM observers
+ *  or gestures for anything else. No app code is patched.
  */
 
 /** Base z-index for extension-owned fixed overlays (diagnostic HUD). */
@@ -28,7 +29,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.1.5";
+const EXT_VERSION = "2.2.0";
 
 export function activate(api) {
   // Some desktop/touch-screen environments can report a non-hover primary
@@ -37,7 +38,9 @@ export function activate(api) {
   const isMobileDevice =
     navigator.userAgentData?.mobile === true ||
     /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent);
-  if (!isMobileDevice) return;
+  // Everything except auto-expand stays mobile-only; desktop browsers get
+  // the session-list auto-expand alone.
+  const mobile = isMobileDevice;
 
   const coarse = window.matchMedia("(pointer: coarse)");
 
@@ -499,16 +502,20 @@ export function activate(api) {
    * folds the rest into an overflow button ("展开显示"). The window size is
    * React-internal state a DOM extension cannot change, so instead every
    * overflow button is tapped programmatically until none remain — every
-   * loaded session renders (equivalent to no limit). Scoped to the phone
-   * drawer; collapse buttons (aria-expanded="true") are never touched.
+   * loaded session renders (equivalent to no limit). Collapsed sections
+   * (aria-expanded="true") are never touched. Scoped to the phone drawer on
+   * phones; on desktop there is no phone drawer, so the whole document is
+   * searched instead — the sidebar renders the same overflow buttons.
    */
   let expandState = null; // { observer }
 
   const expandCooldown = new WeakMap(); // button -> last click timestamp
 
   function expandTick() {
+    // Phone drawer first; on desktop there is no phone drawer, so fall back
+    // to the document (the sidebar renders the same overflow buttons).
     const drawer = document.querySelector("[data-phone-drawer]");
-    if (!drawer) return;
+    const scope = drawer ?? document;
     // The overflow button stays mounted after a tap (it widens the window by
     // one step and relabels "Show n more") until everything is revealed, when
     // it turns into the collapse control. So tapping is continuous, rate-
@@ -516,7 +523,7 @@ export function activate(api) {
     // becomes "true" once it turns into the collapse control).
     const now = performance.now();
     let clicks = 0;
-    for (const button of drawer.querySelectorAll('button[class*="sessionOverflowButton"]')) {
+    for (const button of scope.querySelectorAll('button[class*="sessionOverflowButton"]')) {
       if (clicks >= 3) break;
       if (button.getAttribute("aria-expanded") === "true") continue; // collapse control
       if (button.disabled) continue;
@@ -816,6 +823,11 @@ export function activate(api) {
 
   const applySettings = (values) => {
     if (!values || typeof values !== "object") return;
+    if (!mobile) {
+      // Desktop: only the session-list auto-expand is active.
+      applyAutoExpand(values.autoExpand === true);
+      return;
+    }
     const nextLogo = values.logoControls !== false;
     applyCompactSidebar(values.compactSidebar !== false);
     applyAutoExpand(values.autoExpand === true);
@@ -829,11 +841,14 @@ export function activate(api) {
     debugLog(`settings logo:${logoOn ? "on" : "off"}`);
   };
 
-  applyLogoControls();
-  applyHideContextPill(true);
-  applyComposerFullBleed(true);
-
-  wireHeaderLongPress(api.signal);
+  if (mobile) {
+    applyLogoControls();
+    applyHideContextPill(true);
+    applyComposerFullBleed(true);
+    wireHeaderLongPress(api.signal);
+  } else {
+    debugLog(`v${EXT_VERSION} desktop (auto-expand only)`);
+  }
 
   // Settings are best-effort: never block activation on them. The declared
   // schema defaults are treated as "on" until a read (or a change event)

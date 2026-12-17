@@ -1,6 +1,6 @@
 # phone-tweaks — CodexHost 手机版优化
 
-CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——仅移动端生效的体验优化集合，各功能有独立开关；桌面浏览器不会注入样式、监听 DOM 或安装手势。
+CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移动端体验优化集合，各功能有独立开关；除「会话列表自动展开」外，其余功能桌面浏览器不会注入样式、监听 DOM 或安装手势。
 
 ## 功能一：抽屉 logo 行 icon 控件（对齐核心 PR #1957 + 裁剪）
 
@@ -16,7 +16,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——仅
 
 ## 功能三：会话列表自动展开（autoExpand，默认关）
 
-自动点掉「展开显示」折叠钮，已加载的会话全部直接渲染（等效于取消每级 5 个的窗口限制；窗口大小本身是 React 内部状态，插件无法改数值，只能自动点掉）。列表很长时略耗渲染性能，按需开启。
+自动点掉「展开显示」折叠钮，已加载的会话全部直接渲染（等效于取消每级 5 个的窗口限制；窗口大小本身是 React 内部状态，插件无法改数值，只能自动点掉）。**手机和桌面均生效**：手机上作用于抽屉列表，桌面上作用于侧边栏的同类折叠钮。列表很长时略耗渲染性能，按需开启。
 
 ## 功能四：输入框左右贯通（composerFullBleed，默认开）
 

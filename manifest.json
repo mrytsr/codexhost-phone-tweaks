@@ -5,14 +5,14 @@
     "en": "Phone Tweaks",
     "zh-CN": "手机版优化"
   },
-  "version": "2.1.5",
+  "version": "2.2.0",
   "description": {
-    "en": "Mobile-only usability pack: compact sidebar rows, icon-only drawer logo row, auto-expand session lists, hide the context-usage pill, and long-press the header title for the session menu. Inactive in desktop browsers.",
-    "zh-CN": "仅移动端生效的体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、会话列表自动展开、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。桌面浏览器不生效。"
+    "en": "Mobile-only usability pack: compact sidebar rows, icon-only drawer logo row, hide the context-usage pill, and long-press the header title for the session menu. Session-list auto-expand also works on desktop. Everything else is inactive in desktop browsers.",
+    "zh-CN": "仅移动端生效的体验优化集合：侧边栏紧凑列表、抽屉 logo 行 icon 控件、隐藏上下文用量胶囊、长按对话窗顶栏标题打开当前会话菜单。会话列表自动展开在桌面浏览器也生效。其余功能桌面不生效。"
   },
   "details": {
-    "en": "# Phone Tweaks\n\nA mobile-only usability pack. It stays completely inactive in desktop browsers: no style injection, DOM observers, or gestures.\n\n- **Drawer logo row**: icon-only panel, settings and drawer-toggle controls.\n- **Compact sidebar rows**: denser session lists.\n- **Auto-expand session lists**: reveal every loaded session.\n- **Full-width composer**: stretch the input card edge-to-edge and remove its corners.\n- **Hide context pill**: remove the composer's context-usage ring.\n- **Session menu**: long-press the conversation header title.\n\nEach feature has its own settings switch. No app code is patched.",
-    "zh-CN": "# 手机版优化\n\n仅移动端生效的体验优化集合。桌面浏览器完全禁用插件：不注入样式、不监听 DOM、不安装手势。\n\n- **抽屉 logo 行**：面板、设置和收起抽屉改为 icon 控件。\n- **紧凑侧边栏**：同屏显示更多会话。\n- **自动展开列表**：显示所有已加载会话。\n- **输入框贯通**：输入框卡片左右贴边并去除圆角。\n- **隐藏用量胶囊**：隐藏输入框上方的上下文占用圆环。\n- **会话菜单**：长按对话窗顶栏标题打开。\n\n每个功能有独立设置开关，不修改应用代码。"
+    "en": "# Phone Tweaks\n\nA usability pack. Everything stays inactive in desktop browsers except auto-expand, which also works there: no style injection, DOM observers, or gestures for the mobile-only features.\n\n- **Drawer logo row**: icon-only panel, settings and drawer-toggle controls.\n- **Compact sidebar rows**: denser session lists.\n- **Auto-expand session lists**: reveal every loaded session (mobile and desktop).\n- **Full-width composer**: stretch the input card edge-to-edge and remove its corners.\n- **Hide context pill**: remove the composer's context-usage ring.\n- **Session menu**: long-press the conversation header title.\n\nEach feature has its own settings switch. No app code is patched.",
+    "zh-CN": "# 手机版优化\n\n仅移动端生效的体验优化集合，会话列表自动展开在桌面浏览器也生效。桌面端其余功能完全禁用：不注入样式、不监听 DOM、不安装手势。\n\n- **抽屉 logo 行**：面板、设置和收起抽屉改为 icon 控件。\n- **紧凑侧边栏**：同屏显示更多会话。\n- **自动展开列表**：显示所有已加载会话（手机和桌面）。\n- **输入框贯通**：输入框卡片左右贴边并去除圆角。\n- **隐藏用量胶囊**：隐藏输入框上方的上下文占用圆环。\n- **会话菜单**：长按对话窗顶栏标题打开。\n\n每个功能有独立设置开关，不修改应用代码。"
   },
   "categories": [
     "interface"
@@ -53,8 +53,8 @@
         "zh-CN": "会话列表自动展开"
       },
       "description": {
-        "en": "Phone drawer: automatically tap the 'Show more' overflow buttons so every loaded session renders (equivalent to no limit). Costs render performance with very long lists.",
-        "zh-CN": "手机抽屉：自动点掉「展开显示」折叠钮，已加载的会话全部直接渲染（等效于不限个数）。列表很长时略耗渲染性能，默认关。"
+        "en": "Automatically tap the 'Show more' overflow buttons so every loaded session renders (equivalent to no limit). Works on mobile and desktop. Costs render performance with very long lists.",
+        "zh-CN": "自动点掉「展开显示」折叠钮，已加载的会话全部直接渲染（等效于不限个数）。手机和桌面均生效。列表很长时略耗渲染性能，默认关。"
       }
     },
     {
