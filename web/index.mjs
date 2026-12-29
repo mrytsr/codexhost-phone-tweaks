@@ -4,13 +4,16 @@
  * Phone usability adjustments for the CodexHost Web app, each with its own
  * settings switch:
  *
- *  - Drawer logo row: icon-only controls, no New Session row, no bottom
- *    settings row (core PR #1957 layout, trimmed further: no new-session
- *    button, gear-icon-only settings trigger).
+ *  - Drawer logo row: icon-only controls, no New Session row; the settings
+ *    trigger moves into the logo row (matched by `aria-haspopup="dialog"`,
+ *    which survives the 0.66 footer re-arrangement; the account and
+ *    remote-access buttons stay in the footer).
  *  - Compact sidebar rows (~30% more rows visible on the phone drawer).
  *  - Session lists: overflow "Show more" taps are replayed so every loaded
- *    session renders (equivalent to no window limit).
+ *    session renders (equivalent to no window limit). Desktop too.
  *  - Composer dock: the context-pressure pill is hidden.
+ *  - Computer switcher: the remote-machine entry row in the drawer footer
+ *    (penguin badge + host name + chevron) is hidden.
  *  - Long-press the conversation header title to open the current session's
  *    own sidebar context menu (the drawer is re-opened first if needed).
  *
@@ -29,7 +32,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.2.0";
+const EXT_VERSION = "2.3.0";
 
 export function activate(api) {
   // Some desktop/touch-screen environments can report a non-hover primary
@@ -494,6 +497,38 @@ export function activate(api) {
     }
   }
 
+  /* ------------------------------------------- hide computer switcher */
+
+  /**
+   * The drawer footer shows the computer-switcher trigger (penguin avatar
+   * badge + host name + up/down chevron; 0.66's `data-computer-switcher-
+   * trigger`). Pure CSS removal of the trigger and its wrapper chain, so
+   * the footer row collapses instead of leaving an empty strip.
+   */
+  let switcherStyle = null;
+
+  const SWITCHER_CSS = `
+[data-phone-drawer] button[data-computer-switcher-trigger] {
+  display: none !important;
+}
+[data-phone-drawer] [class*="menuAnchor"]:has(> button[data-computer-switcher-trigger]),
+[data-phone-drawer] [data-slot="sidebar.footer.action"] > div:has(> [class*="menuAnchor"] > button[data-computer-switcher-trigger]) {
+  display: none !important;
+}`;
+
+  function applyHideComputerSwitcher(on) {
+    if (on && switcherStyle === null) {
+      const style = document.createElement("style");
+      style.dataset.mobileBackHideSwitcher = "";
+      style.textContent = SWITCHER_CSS;
+      document.head.append(style);
+      switcherStyle = style;
+    } else if (!on && switcherStyle !== null) {
+      switcherStyle.remove();
+      switcherStyle = null;
+    }
+  }
+
   /* -------------------------------------------- auto-expand list windows */
 
 
@@ -653,11 +688,19 @@ export function activate(api) {
     style.dataset.mobileBackLogoControls = "";
     style.textContent = `
 [data-phone-drawer] [class*="newSessionRow"],
-[data-phone-drawer] [class*="settingsArea"] { display: none !important; }
-/* Trim the core-rendered logo row (#1957): no new-session button, and the
-   settings trigger shows a bare gear icon (deployed builds still render a
-   "设置" text label next to it). */
 [data-phone-drawer] [class*="logoNewSession"] { display: none !important; }
+/* The settings trigger rides the logo row, so hide it in the footer. Since
+   0.66 the footer settingsArea also holds the account and remote-access
+   buttons — hide only the trigger button itself (the one with
+   aria-haspopup="dialog"; older builds used a 'trigger' class), never the
+   whole area. */
+[data-phone-drawer] [class*="settingsArea"] button[aria-haspopup="dialog"],
+[data-phone-drawer] [class*="settingsArea"] button[class*="trigger"] {
+  display: none !important;
+}
+/* Trim the core-rendered logo row (#1957): the settings trigger shows a
+   bare gear icon (deployed builds still render a "设置" text label next to
+   it). */
 [data-phone-drawer] [class*="logoSettings"] span[class*="label"] {
   display: none !important;
 }
@@ -775,10 +818,13 @@ export function activate(api) {
     const chevron =
       newSessionRow?.querySelector('button[class*="panelToggleBtn"]') ?? null;
     const settingsArea = drawer.querySelector('[class*="settingsArea"]');
-    // Match the settings trigger by class, never "first button": the same
-    // settingsArea also holds the ConnectionIndicator spinner, which races
-    // the trigger's render and would occasionally get adopted instead.
+    // Match the settings trigger structurally: since 0.66 the footer's
+    // settingsArea holds the account button, a remote-access button and the
+    // settings trigger, and none of them keep the old `trigger` class — the
+    // settings trigger is the only one with aria-haspopup="dialog". Keep the
+    // class-based match as a fallback for older builds.
     const settings =
+      settingsArea?.querySelector('button[aria-haspopup="dialog"]') ??
       settingsArea?.querySelector('button[class*="trigger"]') ?? null;
     // Reset only when a *recognized* source control is missing from the
     // container. When React's render is mid-flight (a control momentarily
@@ -833,6 +879,7 @@ export function activate(api) {
     applyAutoExpand(values.autoExpand === true);
     applyHideContextPill(values.hideContextPill !== false);
     applyComposerFullBleed(values.composerFullBleed !== false);
+    applyHideComputerSwitcher(values.hideComputerSwitcher !== false);
     if (nextLogo !== logoOn) {
       logoOn = nextLogo;
       if (logoOn) applyLogoControls();
@@ -845,6 +892,7 @@ export function activate(api) {
     applyLogoControls();
     applyHideContextPill(true);
     applyComposerFullBleed(true);
+    applyHideComputerSwitcher(true);
     wireHeaderLongPress(api.signal);
   } else {
     debugLog(`v${EXT_VERSION} desktop (auto-expand only)`);
@@ -871,5 +919,6 @@ export function activate(api) {
     applyAutoExpand(false);
     applyHideContextPill(false);
     applyComposerFullBleed(false);
+    applyHideComputerSwitcher(false);
   });
 }

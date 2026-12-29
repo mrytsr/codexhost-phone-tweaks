@@ -4,7 +4,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移
 
 ## 功能一：抽屉 logo 行 icon 控件（对齐核心 PR #1957 + 裁剪）
 
-手机抽屉顶部 logo 行精简为 icon-only：**面板展开（chevron）、设置（只留齿轮 icon）、收起抽屉**——新会话钮整个去掉（顶栏和「最近」分组里的新建入口已足够）；下方独立的「新会话」行和底部设置行隐藏。
+手机抽屉顶部 logo 行精简为 icon-only：**面板展开（chevron）、设置（只留齿轮 icon）、收起抽屉**——新会话钮整个去掉（顶栏和「最近」分组里的新建入口已够）。设置按钮改用 `aria-haspopup="dialog"` 结构化匹配以适配 0.66 的底部栏重构（新版 settingsArea 里还有账户头像和远程访问按钮，只隐藏设置按钮本身，不整块隐藏）。
 
 在旧版构建（核心还没有 logoActions 布局）上，实现方式是把应用自己的 React 按钮（面板切换、设置触发器）**移位**到 logo 行——不重建、不克隆，事件全部保留；MutationObserver 在应用重渲染后自动重新排布，关闭开关时把移位节点归还原位。
 
@@ -26,7 +26,11 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移
 
 隐藏输入框上方 composer 底条里的上下文占用圆环胶囊（圆环 + 百分比）。
 
-## 功能六：长按顶栏标题打开会话菜单
+## 功能六：隐藏远程电脑切换器（hideComputerSwitcher，默认开）
+
+隐藏抽屉底部的远程机入口行（企鹅徽标 + 主机名 + 上下箭头，0.66 新增的电脑切换器触发器，`data-computer-switcher-trigger`）。
+
+## 功能七：长按顶栏标题打开会话菜单
 
 在对话窗直接**长按顶栏标题**（标题文本及面包屑两侧的空白处均可，标题栏的按钮除外）即可打开当前会话的侧边栏菜单（抽屉未展开时先自动展开）；长按会抑制标题的文本选中 / 系统长按菜单（`user-select:none` + `touch-action:none`），并以短震动反馈。
 
@@ -39,6 +43,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移
 - **会话列表自动展开**：`autoExpand`，默认关
 - **输入框左右贯通**：`composerFullBleed`，默认开
 - **隐藏上下文用量胶囊**：`hideContextPill`，默认开
+- **隐藏远程电脑切换器**：`hideComputerSwitcher`，默认开
 
 若开关改动在手机上迟迟不生效，可能是当前 CLI 构建的扩展设置 RPC 通道问题（读取挂起时插件保持默认开启）。
 
