@@ -30,7 +30,11 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移
 
 隐藏抽屉底部的远程机入口行（企鹅徽标 + 主机名 + 上下箭头，0.66 新增的电脑切换器触发器，`data-computer-switcher-trigger`）。
 
-## 功能七：长按顶栏标题打开会话菜单
+## 功能七：隐藏底部账户行（hideAccountRow，默认开）
+
+隐藏抽屉底部的账户条（账户头像 + 远程访问按钮，即 footArea 整条）。**建议同时开启 logo 行控件**，否则手机端没有设置入口。
+
+## 功能八：长按顶栏标题打开会话菜单
 
 在对话窗直接**长按顶栏标题**（标题文本及面包屑两侧的空白处均可，标题栏的按钮除外）即可打开当前会话的侧边栏菜单（抽屉未展开时先自动展开）；长按会抑制标题的文本选中 / 系统长按菜单（`user-select:none` + `touch-action:none`），并以短震动反馈。
 
@@ -44,6 +48,7 @@ CodexHost Host Extension（`manifestVersion: 2`，id: `phone-tweaks`）——移
 - **输入框左右贯通**：`composerFullBleed`，默认开
 - **隐藏上下文用量胶囊**：`hideContextPill`，默认开
 - **隐藏远程电脑切换器**：`hideComputerSwitcher`，默认开
+- **隐藏底部账户行**：`hideAccountRow`，默认开
 
 若开关改动在手机上迟迟不生效，可能是当前 CLI 构建的扩展设置 RPC 通道问题（读取挂起时插件保持默认开启）。
 

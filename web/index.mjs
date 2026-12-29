@@ -14,6 +14,8 @@
  *  - Composer dock: the context-pressure pill is hidden.
  *  - Computer switcher: the remote-machine entry row in the drawer footer
  *    (penguin badge + host name + chevron) is hidden.
+ *  - Account row: the drawer footer's bottom strip (account avatar +
+ *    remote-access button) can be hidden entirely.
  *  - Long-press the conversation header title to open the current session's
  *    own sidebar context menu (the drawer is re-opened first if needed).
  *
@@ -32,7 +34,7 @@ const DRAWER_OPEN_TIMEOUT_MS = 1500;
 
 /** localStorage key + current version shown by the diagnostic HUD. */
 const DEBUG_KEY = "__codexhostMobileBackDebug";
-const EXT_VERSION = "2.3.0";
+const EXT_VERSION = "2.4.0";
 
 export function activate(api) {
   // Some desktop/touch-screen environments can report a non-hover primary
@@ -529,6 +531,35 @@ export function activate(api) {
     }
   }
 
+  /* --------------------------------------------- hide footer account row */
+
+  /**
+   * The drawer footer's bottom strip (footArea) holds the footer actions
+   * (computer switcher) and the settingsArea (account avatar, remote-access
+   * and settings buttons). Hiding the whole strip removes the account row;
+   * the settings trigger lives in the logo row when logoControls is on, so
+   * nothing needed is lost.
+   */
+  let accountRowStyle = null;
+
+  const ACCOUNT_ROW_CSS = `
+[data-phone-drawer] [class*="footArea"] {
+  display: none !important;
+}`;
+
+  function applyHideAccountRow(on) {
+    if (on && accountRowStyle === null) {
+      const style = document.createElement("style");
+      style.dataset.mobileBackHideAccountRow = "";
+      style.textContent = ACCOUNT_ROW_CSS;
+      document.head.append(style);
+      accountRowStyle = style;
+    } else if (!on && accountRowStyle !== null) {
+      accountRowStyle.remove();
+      accountRowStyle = null;
+    }
+  }
+
   /* -------------------------------------------- auto-expand list windows */
 
 
@@ -880,6 +911,7 @@ export function activate(api) {
     applyHideContextPill(values.hideContextPill !== false);
     applyComposerFullBleed(values.composerFullBleed !== false);
     applyHideComputerSwitcher(values.hideComputerSwitcher !== false);
+    applyHideAccountRow(values.hideAccountRow !== false);
     if (nextLogo !== logoOn) {
       logoOn = nextLogo;
       if (logoOn) applyLogoControls();
@@ -893,6 +925,7 @@ export function activate(api) {
     applyHideContextPill(true);
     applyComposerFullBleed(true);
     applyHideComputerSwitcher(true);
+    applyHideAccountRow(true);
     wireHeaderLongPress(api.signal);
   } else {
     debugLog(`v${EXT_VERSION} desktop (auto-expand only)`);
@@ -920,5 +953,6 @@ export function activate(api) {
     applyHideContextPill(false);
     applyComposerFullBleed(false);
     applyHideComputerSwitcher(false);
+    applyHideAccountRow(false);
   });
 }
